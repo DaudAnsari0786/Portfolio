@@ -172,9 +172,28 @@ const useTypewriter = (
 
 const Home = () => {
   const typedRole = useTypewriter(ROLES);
+  const [imageLoaded, setImageLoaded] = useState(false);
+
+  // ── Preload hero image & show only once decoded ──
+  useEffect(() => {
+    const img = new Image();
+    img.src = img1;
+    img.decoding = "async";
+    img.fetchPriority = "high";
+
+    if (img.complete) {
+      setImageLoaded(true);
+    } else {
+      img.onload = () => setImageLoaded(true);
+      img.onerror = () => setImageLoaded(true); // fallback so UI never stays blank
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-slate-950 text-white overflow-x-hidden">
+      {/* ── Preload hint for browser ── */}
+      <link rel="preload" as="image" href={img1} fetchPriority="high" />
+
       {/* ── Grid backdrop ── */}
       <div
         className="fixed inset-0 pointer-events-none opacity-[0.07] z-0"
@@ -268,10 +287,22 @@ const Home = () => {
                   }}
                   className="relative w-full h-full rounded-full overflow-hidden border-4 border-slate-800 bg-gradient-to-br from-slate-800 to-slate-900"
                 >
+                  {/* ── Skeleton shimmer until image is ready ── */}
+                  {!imageLoaded && (
+                    <div className="absolute inset-0 bg-slate-800 animate-pulse" />
+                  )}
                   <img
                     src={img1}
                     alt="Abu Bakar Ansari"
-                    className="w-full h-full object-cover"
+                    width="100%"
+                    height="100%"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    onLoad={() => setImageLoaded(true)}
+                    className={`w-full h-full object-cover transition-opacity duration-700 ${
+                      imageLoaded ? "opacity-100" : "opacity-0"
+                    }`}
                   />
                 </motion.div>
               </div>
@@ -346,11 +377,10 @@ const Home = () => {
               </span>
             </motion.div>
 
-            {/* UPDATED: Exact size and gradient text match */}
             <motion.h1
               variants={itemVariants}
               className="section-title"
-              style={{ textAlign: "left" }} // Overrides the center alignment from CSS
+              style={{ textAlign: "left" }}
             >
               Hii, I am{" "}
               <span className="section-gradient-text">Abu Bakar Ansari</span>
@@ -363,7 +393,6 @@ const Home = () => {
               I am a{" "}
               <span className="text-blue-500">
                 {" "}
-                {/* Matched to the Services blue */}
                 {typedRole}
                 <motion.span
                   animate={{ opacity: [1, 0, 1] }}
@@ -388,7 +417,6 @@ const Home = () => {
               clean code and creative design.
             </motion.p>
 
-            {/* UPDATED: Matched button backgrounds and borders to Services page */}
             <motion.div
               variants={itemVariants}
               className="flex flex-wrap items-center gap-4 mb-10"
@@ -431,7 +459,7 @@ const Home = () => {
                 <motion.div
                   key={stat.label}
                   whileHover={{ y: -4 }}
-                  className="border-l-2 border-blue-500/40 pl-4" // Matched border to blue
+                  className="border-l-2 border-blue-500/40 pl-4"
                 >
                   <div className="text-2xl md:text-3xl font-bold bg-gradient-to-br from-white to-gray-400 bg-clip-text text-transparent">
                     {stat.value}

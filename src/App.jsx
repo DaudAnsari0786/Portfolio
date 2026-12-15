@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, memo, useEffect } from "react";
+import React, { Suspense, lazy, memo, useEffect, useRef } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import Lenis from "lenis";
@@ -14,32 +14,37 @@ const Project = lazy(() => import("./Components/Sections/Project"));
 const Skills = lazy(() => import("./Components/Sections/Skills"));
 const Services = lazy(() => import("./Components/Sections/Service"));
 
-// Zoom Page transitions (No scale, pure GPU blur/opacity)
+// Smooth Page transitions (GPU-accelerated, silky easing)
 const pageVariants = {
   initial: {
     opacity: 0,
-    filter: "blur(12px)", // Zoom-in effect using blur
-    y: 15,
+    filter: "blur(10px)",
+    y: 24,
+    scale: 0.985,
   },
   animate: {
     opacity: 1,
     filter: "blur(0px)",
     y: 0,
-    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+    scale: 1,
+    transition: {
+      duration: 0.7,
+      ease: [0.16, 1, 0.3, 1], // expo-out — very smooth
+      opacity: { duration: 0.5, ease: "easeOut" },
+      filter: { duration: 0.6, ease: "easeOut" },
+    },
   },
   exit: {
     opacity: 0,
-    filter: "blur(12px)", // Zoom-out effect
-    y: -15,
-    transition: { duration: 0.3, ease: "easeInOut" },
+    filter: "blur(10px)",
+    y: -24,
+    scale: 0.985,
+    transition: {
+      duration: 0.4,
+      ease: [0.4, 0, 1, 1], // ease-in — smooth exit
+    },
   },
 };
-
-const PageFallback = () => (
-  <div className="w-full h-screen flex items-center justify-center">
-    Loading…
-  </div>
-);
 
 const AnimatedPage = memo(({ children }) => (
   <motion.div
@@ -47,9 +52,10 @@ const AnimatedPage = memo(({ children }) => (
     initial="initial"
     animate="animate"
     exit="exit"
-    className="w-full"
+    className="w-full will-change-transform will-change-opacity will-change-filter"
+    style={{ transformOrigin: "center center" }}
   >
-    <Suspense fallback={<PageFallback />}>{children}</Suspense>
+    <Suspense fallback={null}>{children}</Suspense>
   </motion.div>
 ));
 AnimatedPage.displayName = "AnimatedPage";
@@ -60,10 +66,14 @@ let lenisInstance = null;
 const SmoothScroll = () => {
   useEffect(() => {
     lenisInstance = new Lenis({
-      lerp: 0.1,
+      lerp: 0.08,           // smoother inertia
+      duration: 1.2,        // silky scroll duration
       autoRaf: false,
       smoothWheel: true,
       syncTouch: true,
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // expo easing
     });
 
     const update = (time) => {
@@ -113,6 +123,7 @@ const seoData = {
 
 const AnimatedRoutes = () => {
   const location = useLocation();
+  const prevPathRef = useRef(location.pathname);
 
   // 1. SEO Optimization
   useEffect(() => {
@@ -134,17 +145,24 @@ const AnimatedRoutes = () => {
     }
   }, [location.pathname]);
 
-  // 2. Performance: Instant scroll reset on route change
+  // 2. Performance: Smooth scroll reset on route change (after exit animation)
   useEffect(() => {
-    if (lenisInstance) {
-      lenisInstance.scrollTo(0, { immediate: true });
-    } else {
-      window.scrollTo(0, 0);
+    if (prevPathRef.current !== location.pathname) {
+      prevPathRef.current = location.pathname;
+      // Small delay so exit animation completes before scroll reset
+      const timer = setTimeout(() => {
+        if (lenisInstance) {
+          lenisInstance.scrollTo(0, { immediate: true });
+        } else {
+          window.scrollTo(0, 0);
+        }
+      }, 350);
+      return () => clearTimeout(timer);
     }
   }, [location.pathname]);
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={location.key}>
         <Route
           path="/"
@@ -198,12 +216,6 @@ const AnimatedRoutes = () => {
     </AnimatePresence>
   );
 };
-
-
-
-
-
-
 
 const App = () => {
   return (
