@@ -1,45 +1,46 @@
-import React from "react";
+import React, { memo } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import img from "/public/img.jpeg";
 
-// ── Animation variants ──
+// ── Animation variants (fast + smooth) ──
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.12, delayChildren: 0.15 },
+    transition: { staggerChildren: 0.06, delayChildren: 0.05 },
   },
 };
-const handleKnowMoreClick = () => {
-  setTimeout(() => {
-    window.scrollTo({
-      top: 0,
-      left: 0,
-      behavior: "smooth",
-    });
-  }, 50);
-};
+
 const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.6, ease: "easeOut" },
+    transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
   },
 };
 
 const imageVariants = {
-  hidden: { opacity: 0, scale: 0.85, x: -40 },
+  hidden: { opacity: 0, scale: 0.9, x: -24 },
   visible: {
     opacity: 1,
     scale: 1,
     x: 0,
-    transition: { duration: 0.9, ease: "easeOut" },
+    transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
   },
 };
 
-const About = () => {
+const handleKnowMoreClick = () => {
+  requestAnimationFrame(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  });
+};
+
+// Shared viewport config — triggers earlier, animates once
+const viewport = { once: true, amount: 0.15, margin: "0px 0px -80px 0px" };
+
+const About = memo(() => {
   return (
     <div className="min-h-screen bg-slate-950 text-white overflow-x-hidden">
       {/* Background blobs */}
@@ -47,12 +48,12 @@ const About = () => {
         <motion.div
           animate={{ x: [0, 80, 0], y: [0, -60, 0] }}
           transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-40 -left-40 w-[500px] h-[500px] bg-blue-600/15 rounded-full blur-3xl"
+          className="absolute -top-40 -left-40 w-[500px] h-[500px] bg-blue-600/15 rounded-full blur-2xl will-change-transform"
         />
         <motion.div
           animate={{ x: [0, -80, 0], y: [0, 60, 0] }}
           transition={{ duration: 28, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-0 -right-40 w-[600px] h-[600px] bg-cyan-600/15 rounded-full blur-3xl"
+          className="absolute bottom-0 -right-40 w-[600px] h-[600px] bg-cyan-600/15 rounded-full blur-2xl will-change-transform"
         />
       </div>
 
@@ -71,11 +72,10 @@ const About = () => {
             Get to know me
           </motion.p>
 
-          {/* MATCHED: Size and Gradient text */}
           <motion.h1
             variants={itemVariants}
-            className="section-title text-left" // Added text-left to align with your About layout
-            style={{ textAlign: "left" }} // Overriding the center alignment for About page
+            className="section-title text-left"
+            style={{ textAlign: "left" }}
           >
             About <span className="section-gradient-text">Me</span>
           </motion.h1>
@@ -100,25 +100,26 @@ const About = () => {
             variants={imageVariants}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
+            viewport={viewport}
             className="relative flex justify-center order-1 md:order-1"
+            style={{ willChange: "transform, opacity" }}
           >
             <div className="relative w-72 h-72 md:w-80 md:h-80">
               {/* Rings */}
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-0 rounded-full border border-gray-800"
+                className="absolute inset-0 rounded-full border border-gray-800 will-change-transform"
               />
               <motion.div
                 animate={{ rotate: -360 }}
                 transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-4 rounded-full border border-gray-800"
+                className="absolute inset-4 rounded-full border border-gray-800 will-change-transform"
               />
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-8 rounded-full border border-blue-500/20"
+                className="absolute inset-8 rounded-full border border-blue-500/20 will-change-transform"
               />
 
               {/* Glow */}
@@ -130,7 +131,7 @@ const About = () => {
                     repeat: Infinity,
                     ease: "easeInOut",
                   }}
-                  className="w-32 h-32 rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 blur-3xl opacity-50"
+                  className="w-32 h-32 rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 blur-2xl opacity-50 will-change-transform"
                 />
               </div>
 
@@ -143,11 +144,16 @@ const About = () => {
                     repeat: Infinity,
                     ease: "easeInOut",
                   }}
-                  className="relative w-full h-full rounded-full overflow-hidden border-4 border-gray-800 bg-gradient-to-br from-gray-800 to-gray-900"
+                  className="relative w-full h-full rounded-full overflow-hidden border-4 border-gray-800 bg-gradient-to-br from-gray-800 to-gray-900 will-change-transform"
                 >
                   <img
                     src={img}
                     alt="Abu Bakar Ansari"
+                    width="320"
+                    height="320"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </motion.div>
@@ -160,7 +166,7 @@ const About = () => {
             variants={containerVariants}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
+            viewport={viewport}
             className="order-2 md:order-2"
           >
             <motion.h2
@@ -203,43 +209,52 @@ const About = () => {
                 { label: "Focus", value: "Frontend Dev" },
                 { label: "Status", value: "Open to work" },
               ].map((fact) => (
-                <div
+                <motion.div
                   key={fact.label}
-                  className="rounded-xl border border-gray-800 bg-[#111827] p-4"
+                  whileHover={{ y: -4 }}
+                  className="rounded-xl border border-gray-800 bg-[#111827] p-4 transition-colors hover:border-blue-500/40"
                 >
                   <p className="text-xs text-gray-500 mb-1">{fact.label}</p>
                   <p className="text-sm font-medium text-gray-200">
                     {fact.value}
                   </p>
-                </div>
+                </motion.div>
               ))}
             </motion.div>
 
-            {/* MATCHED: Button background and hover */}
+            {/* Button */}
             <motion.div variants={itemVariants}>
-              <Link
-                to="/contact"
-                onClick={handleKnowMoreClick}
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition-transform hover:scale-105"
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="inline-block"
               >
-                Let's work together
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
+                <Link
+                  to="/contact"
+                  onClick={handleKnowMoreClick}
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/25"
                 >
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                  <polyline points="12 5 19 12 12 19" />
-                </svg>
-              </Link>
+                  Let's work together
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                    <polyline points="12 5 19 12 12 19" />
+                  </svg>
+                </Link>
+              </motion.div>
             </motion.div>
           </motion.div>
         </div>
       </section>
     </div>
   );
-};
+});
+
+About.displayName = "About";
 
 export default About;

@@ -1,82 +1,128 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, memo, Suspense, lazy } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import img1 from "/public/img1.jpeg";
 import { ArrowDownToDot, ArrowRight, Sparkles } from "lucide-react";
-import About from "./About";
-import Projects from "./Project";
-import Service from "./Service";
-import Skills from "./Skills";
-import Contact from "./Contact";
+
+// ── Lazy-load section components ──
+const About = lazy(() => import("./About"));
+const Projects = lazy(() => import("./Project"));
+const Service = lazy(() => import("./Service"));
+const Skills = lazy(() => import("./Skills"));
+const Contact = lazy(() => import("./Contact"));
 
 // ── Animation variants ──
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.15,
-      delayChildren: 0.15,
-    },
+    transition: { staggerChildren: 0.08, delayChildren: 0.05 },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.6, ease: "easeOut" },
+    transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
   },
 };
 
 const imageVariants = {
-  hidden: { opacity: 0, scale: 0.85, x: 40 },
+  hidden: { opacity: 0, scale: 0.9, x: 24 },
   visible: {
     opacity: 1,
     scale: 1,
     x: 0,
-    transition: { duration: 0.9, ease: "easeOut" },
+    transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
   },
 };
 
-// ── Zoom-out scroll variants ──
 const sectionZoom = {
-  hidden: { opacity: 0, scale: 0.85 },
+  hidden: { opacity: 0, scale: 0.92 },
   visible: {
     opacity: 1,
     scale: 1,
-    transition: { duration: 0.9, ease: [0.25, 0.1, 0.25, 1] },
+    transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
   },
 };
 
 const handleKnowMoreClick = () => {
-  setTimeout(() => {
-    window.scrollTo({
-      top: 0,
-      left: 0,
-      behavior: "smooth",
-    });
-  }, 50);
+  requestAnimationFrame(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  });
 };
 
-const AnimatedSection = ({ children, variant = "zoom", className = "" }) => {
-  const variantsMap = {
-    zoom: sectionZoom,
-  };
+/**
+ * LazySection
+ */
+const LazySection = memo(({ children, placeholderHeight = "80vh" }) => {
+  const ref = useRef(null);
+  const [shouldMount, setShouldMount] = useState(false);
+
+  useEffect(() => {
+    if (shouldMount) return;
+
+    const node = ref.current;
+    if (!node) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldMount(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setShouldMount(true);
+            observer.disconnect();
+          }
+        });
+      },
+      {
+        root: null,
+        rootMargin: "300px 0px",
+        threshold: 0.01,
+      }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldMount]);
 
   return (
-    <motion.div
-      variants={variantsMap[variant]}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.15 }}
-      className={className}
+    <div
+      ref={ref}
+      style={{ minHeight: shouldMount ? undefined : placeholderHeight }}
     >
-      {children}
-    </motion.div>
+      {shouldMount ? (
+        <motion.div
+          variants={sectionZoom}
+          initial="hidden"
+          animate="visible"
+          style={{ willChange: "transform, opacity" }}
+        >
+          <Suspense
+            fallback={
+              <div className="w-full h-[50vh] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-full border-2 border-slate-700 border-t-indigo-500 animate-spin" />
+              </div>
+            }
+          >
+            {children}
+          </Suspense>
+        </motion.div>
+      ) : (
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full border-2 border-slate-700 border-t-indigo-500 animate-spin" />
+        </div>
+      )}
+    </div>
   );
-};
+});
+LazySection.displayName = "LazySection";
 
 // ── Typing roles ──
 const ROLES = [
@@ -86,115 +132,160 @@ const ROLES = [
   "Problem Solver",
 ];
 
-// ── Data ──
 const STATS = [
   { value: "2026", label: "BCA Graduate" },
   { value: "71%", label: "Graduation Score" },
   { value: "5+", label: "Core Skills" },
 ];
 
+// ── TECH_BADGES ──
 const TECH_BADGES = [
-  {
-    name: "HTML",
-    icon: "🌐",
-    category: "Markup",
-    position: "top-4 -left-6 md:-left-7",
-    floatDirection: -15,
-  },
-  {
-    name: "Vanilla CSS",
-    icon: "🎨",
-    category: "Styling",
-    position: "bottom-1/3 -left-6 md:-left-16",
-    floatDirection: 15,
-  },
-  {
-    name: "JavaScript",
-    icon: "⚡",
-    category: "Language",
-    position: "bottom-2/3 -right-6 md:-right-16",
-    floatDirection: 15,
-  },
-  {
-    name: "React.js",
-    icon: "⚛️",
-    category: "Library",
-    position: "bottom-8 -right-6 md:-right-16",
-    floatDirection: 10,
-  },
-  {
-    name: "Tailwind CSS",
-    icon: "🌊",
-    category: "Framework",
-    position: "-bottom-6 left-1/2 -translate-x-1/2",
-    floatDirection: -10,
-  },
+  { name: "HTML", icon: "🌐", category: "Markup", position: "top-4 -left-6 md:-left-7", floatDirection: -15 },
+  { name: "Vanilla CSS", icon: "🎨", category: "Styling", position: "bottom-1/3 -left-6 md:-left-16", floatDirection: 15 },
+  { name: "JavaScript", icon: "⚡", category: "Language", position: "bottom-2/3 -right-6 md:-right-16", floatDirection: 15 },
+  { name: "React.js", icon: "⚛️", category: "Library", position: "bottom-8 -right-6 md:-right-16", floatDirection: 15 },
+  { name: "Tailwind CSS", icon: "🌊", category: "Framework", position: "-bottom-6 left-1/2 -translate-x-1/2", floatDirection: -10 },
+];
+
+const BADGE_COLORS = ["#3b82f6", "#22d3ee", "#facc15", "#61dafb", "#06b6d4"];
+
+// ── Orbiting balls around the profile image ──
+// Places balls at exact angles matching your screenshot, then rotates 360° forever
+const ORBIT_BALLS = [
+  { startAngle: -60, duration: 16, size: 12, color: "#818cf8" }, // top-left
+  { startAngle: 170, duration: 22, size: 10, color: "#a78bfa" }, // mid-left
+  { startAngle: 15,  duration: 18, size: 12, color: "#818cf8" }, // top-right
+  { startAngle: 65,  duration: 26, size: 11, color: "#a78bfa" }, // mid-right
+  { startAngle: 135, duration: 20, size: 12, color: "#818cf8" }, // bottom-left
 ];
 
 // ── Typewriter hook ──
-const useTypewriter = (
-  words,
-  typingSpeed = 90,
-  deletingSpeed = 45,
-  pause = 1400,
-) => {
-  const [index, setIndex] = useState(0);
-  const [text, setText] = useState("");
-  const [isDeleting, setIsDeleting] = useState(false);
+const useTypewriter = (words, typingSpeed = 80, deletingSpeed = 40, pause = 1200) => {
+  const [displayText, setDisplayText] = useState("");
+  const stateRef = useRef({ index: 0, text: "", isDeleting: false });
 
   useEffect(() => {
-    const current = words[index % words.length];
     let timeout;
+    const tick = () => {
+      const { index, text, isDeleting } = stateRef.current;
+      const current = words[index % words.length];
 
-    if (!isDeleting && text === current) {
-      timeout = setTimeout(() => setIsDeleting(true), pause);
-    } else if (isDeleting && text === "") {
-      setIsDeleting(false);
-      setIndex((prev) => (prev + 1) % words.length);
-    } else {
-      timeout = setTimeout(
-        () => {
-          setText((prev) =>
-            isDeleting
-              ? current.substring(0, prev.length - 1)
-              : current.substring(0, prev.length + 1),
-          );
-        },
-        isDeleting ? deletingSpeed : typingSpeed,
-      );
-    }
-
+      if (!isDeleting && text === current) {
+        timeout = setTimeout(() => {
+          stateRef.current.isDeleting = true;
+          tick();
+        }, pause);
+      } else if (isDeleting && text === "") {
+        stateRef.current.isDeleting = false;
+        stateRef.current.index = (index + 1) % words.length;
+        tick();
+      } else {
+        timeout = setTimeout(() => {
+          const nextText = isDeleting
+            ? current.substring(0, text.length - 1)
+            : current.substring(0, text.length + 1);
+          stateRef.current.text = nextText;
+          setDisplayText(nextText);
+          tick();
+        }, isDeleting ? deletingSpeed : typingSpeed);
+      }
+    };
+    tick();
     return () => clearTimeout(timeout);
-  }, [text, isDeleting, index, words, typingSpeed, deletingSpeed, pause]);
+  }, [words, typingSpeed, deletingSpeed, pause]);
 
-  return text;
+  return displayText;
+};
+
+/**
+ * FastSmoothScroll
+ */
+const FastSmoothScroll = () => {
+  useEffect(() => {
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
+
+    let lenis;
+    let rafId;
+    let cancelled = false;
+
+    import("lenis").then(({ default: Lenis }) => {
+      if (cancelled) return;
+
+      lenis = new Lenis({
+        lerp: 0.14,
+        duration: 0.9,
+        smoothWheel: true,
+        syncTouch: true,
+        wheelMultiplier: 1.15,
+        touchMultiplier: 1.6,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
+        autoRaf: false,
+      });
+
+      window.__lenis = lenis;
+
+      const raf = (time) => {
+        lenis.raf(time);
+        rafId = requestAnimationFrame(raf);
+      };
+      rafId = requestAnimationFrame(raf);
+    });
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (lenis) {
+        lenis.destroy();
+        window.__lenis = null;
+      }
+    };
+  }, []);
+
+  return null;
 };
 
 const Home = () => {
   const typedRole = useTypewriter(ROLES);
   const [imageLoaded, setImageLoaded] = useState(false);
 
-  // ── Preload hero image & show only once decoded ──
   useEffect(() => {
+    const cached = new Image();
+    cached.src = img1;
+    if (cached.complete && cached.naturalWidth > 0) {
+      setImageLoaded(true);
+      return;
+    }
+
     const img = new Image();
     img.src = img1;
     img.decoding = "async";
     img.fetchPriority = "high";
-
-    if (img.complete) {
-      setImageLoaded(true);
-    } else {
-      img.onload = () => setImageLoaded(true);
-      img.onerror = () => setImageLoaded(true); // fallback so UI never stays blank
-    }
+    img.onload = () => setImageLoaded(true);
+    img.onerror = () => setImageLoaded(true);
   }, []);
 
   return (
     <div className="min-h-screen bg-slate-950 text-white overflow-x-hidden">
-      {/* ── Preload hint for browser ── */}
+      {/* ── PURE CSS 360° ORBIT KEYFRAMES (Guaranteed to work) ── */}
+      <style>{`
+        @keyframes spin360 {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        @keyframes pulseBall {
+          0%, 100% { transform: scale(1); opacity: 0.85; }
+          50% { transform: scale(1.4); opacity: 1; }
+        }
+      `}</style>
+
+      <FastSmoothScroll />
+
       <link rel="preload" as="image" href={img1} fetchPriority="high" />
 
-      {/* ── Grid backdrop ── */}
+      {/* Grid backdrop */}
       <div
         className="fixed inset-0 pointer-events-none opacity-[0.07] z-0"
         style={{
@@ -208,155 +299,194 @@ const Home = () => {
         }}
       />
 
-      {/* ── Animated background blobs ── */}
+      {/* Animated background blobs */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <motion.div
-          animate={{ x: [0, 100, 0], y: [0, -50, 0] }}
+          animate={{ x: [0, 80, 0], y: [0, -40, 0] }}
           transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-40 -left-40 w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-3xl"
+          className="absolute -top-40 -left-40 w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-2xl will-change-transform"
         />
         <motion.div
-          animate={{ x: [0, -100, 0], y: [0, 80, 0] }}
+          animate={{ x: [0, -80, 0], y: [0, 60, 0] }}
           transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/3 -right-40 w-[600px] h-[600px] bg-purple-600/20 rounded-full blur-3xl"
+          className="absolute top-1/3 -right-40 w-[600px] h-[600px] bg-purple-600/20 rounded-full blur-2xl will-change-transform"
         />
         <motion.div
-          animate={{ x: [0, 60, 0], y: [0, -80, 0] }}
+          animate={{ x: [0, 50, 0], y: [0, -60, 0] }}
           transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-cyan-600/10 rounded-full blur-3xl"
+          className="absolute bottom-0 left-1/3 w-[400px] h-[400px] bg-cyan-600/10 rounded-full blur-2xl will-change-transform"
         />
       </div>
 
-      {/* ── Hero Section ── */}
+      {/* Hero Section */}
       <section className="relative z-10 px-6 md:px-15 pt-16 md:pt-24 pb-20 max-w-7xl mx-auto">
         <div className="grid md:grid-cols-2 gap-16 lg:gap-20 items-center pt-20 sm:pt-0">
-          {/* Image / Visual */}
+          {/* Image */}
           <motion.div
             variants={imageVariants}
             initial="hidden"
             animate="visible"
             className="relative flex justify-center items-center order-1 md:order-2"
+            style={{ willChange: "transform, opacity" }}
           >
             <div className="relative w-72 h-72 md:w-96 md:h-96">
+              {/* Rotating conic glow */}
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-0 rounded-full opacity-40"
+                className="absolute inset-0 rounded-full opacity-40 will-change-transform"
                 style={{
                   background:
                     "conic-gradient(from 0deg, transparent 0deg, #6366f1 90deg, transparent 180deg, #a855f7 270deg, transparent 360deg)",
-                  filter: "blur(30px)",
+                  filter: "blur(24px)",
                 }}
               />
 
+              {/* Rotating border rings */}
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-0 rounded-full border border-slate-800"
+                className="absolute inset-0 rounded-full border border-slate-800 will-change-transform"
               />
               <motion.div
                 animate={{ rotate: -360 }}
                 transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-6 rounded-full border border-slate-800"
+                className="absolute inset-6 rounded-full border border-slate-800 will-change-transform"
               />
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-15 rounded-full border border-indigo-500/20"
+                className="absolute inset-15 rounded-full border border-indigo-500/20 will-change-transform"
               />
 
+              {/* Pulsing center glow */}
               <div className="absolute inset-0 flex items-center justify-center">
                 <motion.div
-                  animate={{ scale: [1, 1.15, 1] }}
-                  transition={{
-                    duration: 4,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  className="w-40 h-40 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 blur-3xl opacity-50"
+                  animate={{ scale: [1, 1.12, 1] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                  className="w-40 h-40 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 blur-2xl opacity-50 will-change-transform"
                 />
               </div>
 
+              {/* Floating profile image */}
               <div className="absolute inset-8 md:inset-10 flex items-center justify-center">
                 <motion.div
-                  animate={{ y: [0, -10, 0] }}
-                  transition={{
-                    duration: 5,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  className="relative w-full h-full rounded-full overflow-hidden border-4 border-slate-800 bg-gradient-to-br from-slate-800 to-slate-900"
+                  animate={{ y: [0, -8, 0] }}
+                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                  className="relative w-full h-full rounded-full overflow-hidden border-4 border-slate-800 bg-gradient-to-br from-slate-800 to-slate-900 will-change-transform"
                 >
-                  {/* ── Skeleton shimmer until image is ready ── */}
                   {!imageLoaded && (
                     <div className="absolute inset-0 bg-slate-800 animate-pulse" />
                   )}
                   <img
                     src={img1}
                     alt="Abu Bakar Ansari"
-                    width="100%"
-                    height="100%"
+                    width="400"
+                    height="400"
                     loading="eager"
                     fetchPriority="high"
                     decoding="async"
                     onLoad={() => setImageLoaded(true)}
-                    className={`w-full h-full object-cover transition-opacity duration-700 ${
+                    className={`w-full h-full object-cover transition-opacity duration-500 ${
                       imageLoaded ? "opacity-100" : "opacity-0"
                     }`}
                   />
                 </motion.div>
               </div>
 
-              {[0, 150, 240, 340, 560].map((angle, i) => (
-                <motion.div
+              {/* ── SMALL BALLS ROTATING 360° NON-STOP ── */}
+              {ORBIT_BALLS.map((ball, i) => (
+                <div
                   key={i}
-                  animate={{ rotate: 360 }}
-                  transition={{
-                    duration: 18 + i * 5,
-                    repeat: Infinity,
-                    ease: "linear",
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    animation: `spin360 ${ball.duration}s linear infinite`,
+                    transform: `rotate(${ball.startAngle}deg)`,
+                    willChange: "transform",
                   }}
-                  className="absolute inset-0"
                 >
+                  {/* Radius offset — placed at top center of the circle */}
                   <div
-                    className="absolute w-3 h-3 rounded-full bg-indigo-400 shadow-lg shadow-indigo-500/50"
-                    style={{
-                      top: "50%",
-                      left: "50%",
-                      transform: `rotate(${angle}deg) translateY(-50%) translateX(165px)`,
-                    }}
-                  />
-                </motion.div>
+                    className="absolute left-1/2 top-0 -translate-x-1/2"
+                    style={{ marginTop: 18 }}
+                  >
+                    {/* Pulsing glowing ball */}
+                    <div
+                      className="rounded-full"
+                      style={{
+                        width: ball.size,
+                        height: ball.size,
+                        backgroundColor: ball.color,
+                        boxShadow: `0 0 10px ${ball.color}, 0 0 22px ${ball.color}90`,
+                        animation: `pulseBall ${2.2 + i * 0.4}s ease-in-out infinite`,
+                      }}
+                    />
+                  </div>
+                </div>
               ))}
 
-              {TECH_BADGES.map((badge, i) => (
-                <motion.div
-                  key={badge.name}
-                  animate={{ y: [0, badge.floatDirection, 0] }}
-                  transition={{
-                    duration: 4 + i * 0.5,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  className={`absolute ${badge.position} rounded-xl border border-slate-800 bg-slate-900/90 backdrop-blur px-3 py-1.5 md:px-4 md:py-2 shadow-lg z-10 hover:border-indigo-500/50 transition-colors`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-base md:text-xl">{badge.icon}</span>
-                    <div>
-                      <p className="text-[10px] md:text-xs font-semibold whitespace-nowrap">
-                        {badge.name}
-                      </p>
-                      <p className="text-[9px] md:text-[10px] text-slate-500">
-                        {badge.category}
-                      </p>
+              {/* ── FLOATING TECH BADGES ── */}
+              {TECH_BADGES.map((badge, i) => {
+                const color = BADGE_COLORS[i % BADGE_COLORS.length];
+                const delay = i * 0.5;
+
+                return (
+                  <motion.div
+                    key={badge.name}
+                    animate={{
+                      y: [0, badge.floatDirection, 0],
+                      scale: [1, 1.05, 1],
+                    }}
+                    transition={{
+                      y: {
+                        duration: 4 + i * 0.5,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                        delay,
+                      },
+                      scale: {
+                        duration: 3 + i * 0.4,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                        delay,
+                      },
+                    }}
+                    whileHover={{
+                      scale: 1.1,
+                      borderColor: color,
+                      boxShadow: `0 0 20px ${color}40`,
+                    }}
+                    className={`absolute ${badge.position} rounded-xl border border-slate-800 bg-slate-900/90 backdrop-blur px-3 py-1.5 md:px-4 md:py-2 shadow-lg z-10 transition-colors will-change-transform cursor-default`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <motion.span
+                        animate={{ rotate: [0, 10, -10, 0] }}
+                        transition={{
+                          duration: 3 + i * 0.5,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                          delay,
+                        }}
+                        className="text-base md:text-xl inline-block"
+                      >
+                        {badge.icon}
+                      </motion.span>
+                      <div>
+                        <p className="text-[10px] md:text-xs font-semibold whitespace-nowrap">
+                          {badge.name}
+                        </p>
+                        <p className="text-[9px] md:text-[10px] text-slate-500">
+                          {badge.category}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </div>
           </motion.div>
 
-          {/* Text Content */}
+          {/* Text */}
           <motion.div
             variants={containerVariants}
             initial="hidden"
@@ -367,11 +497,7 @@ const Home = () => {
               variants={itemVariants}
               className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/50 backdrop-blur px-5 py-2.5 text-sm text-slate-300 mb-6"
             >
-              <Sparkles
-                size={20}
-                color="green"
-                className="text-indigo-400 animate-pulse"
-              />
+              <Sparkles size={20} color="green" className="text-indigo-400 animate-pulse" />
               <span className="text-slate-200 font-medium">
                 Available for opportunities
               </span>
@@ -392,7 +518,6 @@ const Home = () => {
             >
               I am a{" "}
               <span className="text-blue-500">
-                {" "}
                 {typedRole}
                 <motion.span
                   animate={{ opacity: [1, 0, 1] }}
@@ -437,10 +562,7 @@ const Home = () => {
                 </Link>
               </motion.div>
 
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
+              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                 <Link
                   to="/contact"
                   onClick={handleKnowMoreClick}
@@ -451,10 +573,7 @@ const Home = () => {
               </motion.div>
             </motion.div>
 
-            <motion.div
-              variants={itemVariants}
-              className="flex flex-wrap gap-6"
-            >
+            <motion.div variants={itemVariants} className="flex flex-wrap gap-6">
               {STATS.map((stat) => (
                 <motion.div
                   key={stat.label}
@@ -475,7 +594,7 @@ const Home = () => {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 1.5, duration: 0.8 }}
+          transition={{ delay: 1, duration: 0.6 }}
           className="hidden md:flex justify-center mt-20"
         >
           <motion.div
@@ -494,25 +613,15 @@ const Home = () => {
         </motion.div>
       </section>
 
-      {/* ── Scroll-animated Sections with Top & Bottom Shadow ── */}
+      {/* ── Lazy-loaded sections ── */}
       <div className="relative">
         <div className="pointer-events-none absolute top-0 left-0 right-0 h-24 md:h-32 bg-gradient-to-b from-slate-950 via-slate-950/70 to-transparent z-20" />
 
-        <AnimatedSection variant="zoom">
-          <About />
-        </AnimatedSection>
-        <AnimatedSection variant="zoom">
-          <Projects />
-        </AnimatedSection>
-        <AnimatedSection variant="zoom">
-          <Service />
-        </AnimatedSection>
-        <AnimatedSection variant="zoom">
-          <Skills />
-        </AnimatedSection>
-        <AnimatedSection variant="zoom">
-          <Contact />
-        </AnimatedSection>
+        <LazySection placeholderHeight="80vh"><About /></LazySection>
+        <LazySection placeholderHeight="80vh"><Projects /></LazySection>
+        <LazySection placeholderHeight="80vh"><Service /></LazySection>
+        <LazySection placeholderHeight="80vh"><Skills /></LazySection>
+        <LazySection placeholderHeight="80vh"><Contact /></LazySection>
 
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-24 md:h-32 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent z-20" />
       </div>
